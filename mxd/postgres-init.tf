@@ -51,6 +51,7 @@ locals {
   bdrs-postgres          = module.postgres["bdrs"]
   alice-postgres         = module.postgres["alice"]
   bob-postgres           = module.postgres["bob"]
+  trudy-postgres         = module.postgres["trudy"]
   catalogserver-postgres = module.postgres["alice-catalogserver"]
 
   databases = {
@@ -70,6 +71,12 @@ locals {
       database-name     = "bob",
       database-username = "bob"
       database-password = "bob"
+    }
+
+    trudy = {
+      database-name     = "trudy",
+      database-username = "trudy"
+      database-password = "trudy"
     }
 
     alice-catalogserver = {
