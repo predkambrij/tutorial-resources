@@ -44,6 +44,7 @@ resource "kubernetes_deployment" "azurite" {
           name              = local.appName
           image             = "mcr.microsoft.com/azure-storage/azurite"
           image_pull_policy = "Always"
+          args              = ["azurite-blob", "--blobHost", "0.0.0.0", "--skipApiVersionCheck"]
 
           port {
             container_port = local.port

@@ -32,15 +32,27 @@ resource "kubernetes_job" "create_minio_bucket" {
         name = "${var.humanReadableName}-create-minio-bucket"
       }
       spec {
+        # Wait for MinIO to be fully ready before running the main container
+        init_container {
+          name    = "wait-for-minio"
+          image   = "minio/mc"
+          command = ["/bin/sh", "-c"]
+          args    = ["until mc alias set minio http://${local.minio-url} ${var.minio-username} ${var.minio-password} 2>/dev/null; do echo 'Waiting for MinIO to be ready...'; sleep 3; done; echo 'MinIO is ready!'"]
+        }
         container {
           name    = "minio-client"
           image   = "minio/mc"
           command = ["/bin/sh", "-c"]
-          args    = ["mc config host add minio http://${local.minio-url} ${var.minio-username} ${var.minio-password} && mc mb --ignore-existing minio/${local.bucket-name}"]
+          args    = ["mc alias set minio http://${local.minio-url} ${var.minio-username} ${var.minio-password} && mc mb --ignore-existing minio/${local.bucket-name}"]
         }
         restart_policy = "OnFailure"
       }
     }
+  }
+  wait_for_completion = true
+  timeouts {
+    create = "15m"
+    update = "15m"
   }
 }
 
@@ -65,7 +77,7 @@ resource "kubernetes_job" "minio-upload-document" {
           name    = "mc"
           image   = "minio/mc"
           command = ["/bin/sh", "-c"]
-          args    = ["mc config host add minio http://${local.minio-url} ${var.minio-username} ${var.minio-password} && mc cp /opt/config/${local.file-name} minio/${local.bucket-name}/${var.humanReadableName}-${local.file-name}"]
+          args    = ["mc alias set minio http://${local.minio-url} ${var.minio-username} ${var.minio-password} && mc cp /opt/config/${local.file-name} minio/${local.bucket-name}/${var.humanReadableName}-${local.file-name}"]
           volume_mount {
             name       = "${var.humanReadableName}-minio-document"
             mount_path = "/opt/config"
@@ -92,6 +104,12 @@ resource "kubernetes_job" "minio-upload-document" {
         restart_policy = "OnFailure"
       }
     }
+  }
+
+  wait_for_completion = true
+
+  timeouts {
+    create = "15m"
   }
 }
 
